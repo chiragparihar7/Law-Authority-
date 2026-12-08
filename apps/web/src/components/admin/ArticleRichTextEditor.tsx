@@ -7,9 +7,6 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
-import Color from "@tiptap/extension-color";
-import Highlight from "@tiptap/extension-highlight";
-import { TextStyle } from "@tiptap/extension-text-style";
 import Image from "@tiptap/extension-image";
 import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
@@ -28,14 +25,12 @@ import {
   AlignRight,
   Bold,
   Code,
-  Highlighter,
   Image as ImageIcon,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
   Minus,
-  Palette,
   Quote,
   Redo2,
   Strikethrough,
@@ -66,9 +61,12 @@ export default function ArticleRichTextEditor({
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
+      // The article title is the page's H1, so the body uses H2/H3 only.
+      // Formatting here must stay within the API's allow-list
+      // (apps/api/src/modules/content/sanitizeArticleHtml.ts).
       StarterKit.configure({
         heading: {
-          levels: [1, 2, 3, 4, 5, 6],
+          levels: [2, 3],
         },
       }),
 
@@ -87,15 +85,6 @@ export default function ArticleRichTextEditor({
       TextAlign.configure({
         types: ["heading", "paragraph"],
         alignments: ["left", "center", "right", "justify"],
-      }),
-
-      TextStyle,
-      Color.configure({
-        types: ["textStyle"],
-      }),
-
-      Highlight.configure({
-        multicolor: true,
       }),
 
       Image.configure({
@@ -240,48 +229,6 @@ export default function ArticleRichTextEditor({
     }
   }, [editor]);
 
-  const setTextColor = useCallback(() => {
-    if (!editor) return;
-
-    const color = window.prompt(
-      "Enter a CSS color (for example #0e2238)",
-      "#0e2238"
-    );
-
-    if (color === null) return;
-
-    const value = color.trim();
-
-    if (!/^#[0-9a-fA-F]{3,8}$/.test(value) &&
-        !/^[a-zA-Z]+$/.test(value)) {
-      window.alert("Enter a valid named color or hexadecimal color.");
-      return;
-    }
-
-    editor.chain().focus().setColor(value).run();
-  }, [editor]);
-
-  const setHighlight = useCallback(() => {
-    if (!editor) return;
-
-    const color = window.prompt(
-      "Enter a highlight color",
-      "#fff1a8"
-    );
-
-    if (color === null) return;
-
-    const value = color.trim();
-
-    if (!/^#[0-9a-fA-F]{3,8}$/.test(value) &&
-        !/^[a-zA-Z]+$/.test(value)) {
-      window.alert("Enter a valid named or hexadecimal color.");
-      return;
-    }
-
-    editor.chain().focus().toggleHighlight({ color: value }).run();
-  }, [editor]);
-
   const insertTable = useCallback(() => {
     if (!editor) return;
 
@@ -411,12 +358,8 @@ export default function ArticleRichTextEditor({
         <select
           aria-label="Block format"
           value={
-            editor.isActive("heading", { level: 1 }) ? "h1" :
             editor.isActive("heading", { level: 2 }) ? "h2" :
             editor.isActive("heading", { level: 3 }) ? "h3" :
-            editor.isActive("heading", { level: 4 }) ? "h4" :
-            editor.isActive("heading", { level: 5 }) ? "h5" :
-            editor.isActive("heading", { level: 6 }) ? "h6" :
             editor.isActive("blockquote") ? "quote" :
             editor.isActive("codeBlock") ? "code" : "p"
           }
@@ -430,8 +373,7 @@ export default function ArticleRichTextEditor({
             else {
               chain
                 .setHeading({
-                  level: Number(value.slice(1)) as
-                    | 1 | 2 | 3 | 4 | 5 | 6,
+                  level: value === "h3" ? 3 : 2,
                 })
                 .run();
             }
@@ -439,12 +381,8 @@ export default function ArticleRichTextEditor({
           className="h-9 max-w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
         >
           <option value="p">Paragraph</option>
-          <option value="h1">Heading 1</option>
           <option value="h2">Heading 2</option>
           <option value="h3">Heading 3</option>
-          <option value="h4">Heading 4</option>
-          <option value="h5">Heading 5</option>
-          <option value="h6">Heading 6</option>
           <option value="quote">Blockquote</option>
           <option value="code">Code block</option>
         </select>
@@ -540,21 +478,6 @@ export default function ArticleRichTextEditor({
           onClick={setLink}
         >
           <LinkIcon size={16} />
-        </ToolButton>
-
-        <ToolButton
-          label="Text color"
-          onClick={setTextColor}
-        >
-          <Palette size={16} />
-        </ToolButton>
-
-        <ToolButton
-          label="Highlight text"
-          active={editor.isActive("highlight")}
-          onClick={setHighlight}
-        >
-          <Highlighter size={16} />
         </ToolButton>
 
         <ToolButton

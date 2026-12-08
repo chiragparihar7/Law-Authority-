@@ -13,6 +13,7 @@ export type ArticleDetail = ArticleSummary & {
   body: string;
   seoTitle?: string;
   seoDescription?: string;
+  canonicalUrl?: string;
 };
 
 

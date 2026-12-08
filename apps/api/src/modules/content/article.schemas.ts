@@ -11,6 +11,19 @@ const slugSchema = z
   .max(180)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use a lowercase, hyphenated slug");
 
+const canonicalUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Canonical URL must be a valid http or https URL");
+
 const sourceIdsSchema = z.array(objectIdSchema).max(30).default([]);
 const tagsSchema = z
   .array(z.string().trim().min(1).max(40))
@@ -28,6 +41,7 @@ export const createArticleSchema = z
     sources: sourceIdsSchema,
     seoTitle: z.string().trim().max(70).optional(),
     seoDescription: z.string().trim().max(170).optional(),
+    canonicalUrl: canonicalUrlSchema.optional(),
     status: z.enum(["draft", "in_review"]).default("draft"),
   })
   .strict();
@@ -43,6 +57,8 @@ export const updateArticleSchema = z
     sources: sourceIdsSchema.optional(),
     seoTitle: z.string().trim().max(70).optional(),
     seoDescription: z.string().trim().max(170).optional(),
+    // An empty string clears a custom canonical URL.
+    canonicalUrl: z.union([z.literal(""), canonicalUrlSchema]).optional(),
     // `status` is intentionally not accepted here. Review and publication
     // go through the workflow endpoints (modules/workflow) so they cannot
     // bypass legal approval.

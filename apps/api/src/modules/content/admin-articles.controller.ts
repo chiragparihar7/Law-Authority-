@@ -277,6 +277,10 @@ export async function updateAdminArticle(req: Request, res: Response) {
   if (input.seoDescription !== undefined) {
     changes.seoDescription = input.seoDescription;
   }
+  if (input.canonicalUrl !== undefined) {
+    if (input.canonicalUrl) changes.canonicalUrl = input.canonicalUrl;
+    else unset.canonicalUrl = 1;
+  }
 
   // Status is never changed by an edit. A legally material change bumps the
   // content version and withdraws an approval; on published content it is

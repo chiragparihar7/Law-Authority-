@@ -22,6 +22,9 @@ const articleSchema = new Schema(
     sources: [{ type: Schema.Types.ObjectId, ref: "Source" }],
     seoTitle: { type: String, maxlength: 70 },
     seoDescription: { type: String, maxlength: 170 },
+    // Optional custom canonical URL (http/https). When absent, the public
+    // page uses the article's own URL as its canonical.
+    canonicalUrl: { type: String, trim: true, maxlength: 2048 },
     publishedAt: Date,
   },
   { timestamps: true },

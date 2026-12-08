@@ -25,6 +25,7 @@ async function createArticle(formData: FormData) {
   const seoDescription = String(
     formData.get("seoDescription") ?? ""
   ).trim();
+  const canonicalUrl = String(formData.get("canonicalUrl") ?? "").trim();
   const submitAction = String(
     formData.get("submitAction") ?? "draft"
   );
@@ -68,6 +69,17 @@ async function createArticle(formData: FormData) {
     fail("SEO description must be 170 characters or fewer.");
   }
 
+  if (canonicalUrl) {
+    let validUrl = false;
+    try {
+      const url = new URL(canonicalUrl);
+      validUrl = url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      validUrl = false;
+    }
+    if (!validUrl) fail("Enter a valid http or https canonical URL.");
+  }
+
   if (!["draft", "in_review"].includes(submitAction)) {
     fail("Invalid submission action.");
   }
@@ -90,6 +102,7 @@ async function createArticle(formData: FormData) {
     tags,
     ...(seoTitle ? { seoTitle } : {}),
     ...(seoDescription ? { seoDescription } : {}),
+    ...(canonicalUrl ? { canonicalUrl } : {}),
     status: submitAction === "in_review" ? "in_review" : "draft",
   };
 
@@ -374,6 +387,28 @@ export default async function NewArticlePage({
 
             <p className="mt-1 text-xs text-slate-500">
               Maximum 170 characters.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="canonicalUrl"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              Canonical URL (optional)
+            </label>
+
+            <input
+              id="canonicalUrl"
+              name="canonicalUrl"
+              type="url"
+              maxLength={2048}
+              placeholder="https://..."
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+
+            <p className="mt-1 text-xs text-slate-500">
+              Leave empty to use this article&apos;s own URL.
             </p>
           </div>
         </section>

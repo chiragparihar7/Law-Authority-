@@ -47,8 +47,23 @@ function formatDate(date?: string) {
  * isomorphic-dompurify in apps/web before using this file:
  * npm install isomorphic-dompurify
  */
+const TEXT_ALIGN_STYLE = /^\s*text-align\s*:\s*(left|center|right|justify)\s*;?\s*$/i;
+let styleHookInstalled = false;
+
 async function sanitizeArticleHtml(html: string) {
   const DOMPurify = (await import("isomorphic-dompurify")).default;
+
+  // Defence in depth: the API already sanitizes bodies on save. Inline styles
+  // are kept only when they are a single text-align declaration.
+  if (!styleHookInstalled) {
+    DOMPurify.addHook("uponSanitizeAttribute", (_node, data) => {
+      if (data.attrName !== "style") return;
+      const match = TEXT_ALIGN_STYLE.exec(data.attrValue);
+      if (match) data.attrValue = `text-align: ${match[1].toLowerCase()}`;
+      else data.keepAttr = false;
+    });
+    styleHookInstalled = true;
+  }
 
   return DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
@@ -60,7 +75,6 @@ async function sanitizeArticleHtml(html: string) {
       "embed",
       "form",
     ],
-    FORBID_ATTR: ["style"],
   });
 }
 
@@ -156,6 +170,16 @@ function estimateReadingTime(body: string) {
   return Math.max(1, Math.ceil(words / 200));
 }
 
+function isHttpUrl(value?: string): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: Props): Promise<Metadata> {
@@ -169,17 +193,22 @@ export async function generateMetadata({
     };
   }
 
+  // A custom canonical URL (validated as http/https by the API) wins;
+  // otherwise the article's own URL is canonical.
+  const ownUrl = `/articles/${encodeURIComponent(article.slug)}`;
+  const canonical = isHttpUrl(article.canonicalUrl) ? article.canonicalUrl : ownUrl;
+
   return {
     title: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
     alternates: {
-      canonical: `/articles/${encodeURIComponent(article.slug)}`,
+      canonical,
     },
     openGraph: {
       type: "article",
       title: article.seoTitle || article.title,
       description: article.seoDescription || article.excerpt,
-      url: `/articles/${encodeURIComponent(article.slug)}`,
+      url: canonical,
       publishedTime: article.publishedAt || undefined,
     },
   };

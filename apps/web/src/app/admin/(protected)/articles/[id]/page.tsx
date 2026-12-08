@@ -97,7 +97,7 @@ async function updateArticle(formData: FormData) {
         tags,
         seoTitle: seoTitle || undefined,
         seoDescription: seoDescription || undefined,
-        canonicalUrl: canonicalUrl || undefined,
+        canonicalUrl: canonicalUrl || "",
       },
     },
   );

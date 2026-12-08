@@ -68,7 +68,7 @@ export async function getArticle(req: Request, res: Response) {
     slug: req.params.slug,
     status: "published",
   })
-    .select("+title +slug +excerpt +body +tags +publishedAt +createdAt +category +seoTitle +seoDescription +sources")
+    .select("+title +slug +excerpt +body +tags +publishedAt +createdAt +category +seoTitle +seoDescription +canonicalUrl +sources")
     .populate("category", "name slug")
     .populate("sources", "title url sourceUrl")
     .lean();
