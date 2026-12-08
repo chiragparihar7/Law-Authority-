@@ -1,0 +1,41 @@
+
+export type ArticleSummary = {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  tags: string[];
+  publishedAt?: string;
+  category?: { name: string; slug: string };
+};
+
+export type ArticleDetail = ArticleSummary & {
+  body: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+
+export type ActSummary = {
+  _id: string;
+  title: string;
+  year?: number;
+  jurisdiction: string;
+  officialSourceUrl?: string;
+};
+
+export type JudgmentSummary = {
+  _id: string;
+  title: string;
+  court: string;
+  citation?: string;
+  summary?: string;
+  sourceUrl?: string;
+};
+
+export type LegalTerm = {
+  _id: string;
+  term: string;
+  definition: string;
+  sourceUrl?: string;
+};

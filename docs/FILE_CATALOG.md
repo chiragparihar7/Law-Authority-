@@ -1,0 +1,71 @@
+# File-by-file architecture
+
+This repository contains the following files:
+- `.gitignore` — node_modules
+- `README.md` — # LawAuthority
+- `apps/api/.env.example` — NODE_ENV=development
+- `apps/api/package.json` — {
+- `apps/api/src/app.ts` — import express from 'express';
+- `apps/api/src/config/database.ts` — import mongoose from 'mongoose';
+- `apps/api/src/config/env.ts` — import 'dotenv/config';
+- `apps/api/src/middleware/authenticate.ts` — import type { RequestHandler } from 'express';
+- `apps/api/src/middleware/errorHandler.ts` — import type { ErrorRequestHandler } from 'express';
+- `apps/api/src/middleware/notFound.ts` — import type { RequestHandler } from 'express';
+- `apps/api/src/middleware/validate.ts` — import type { RequestHandler } from 'express';
+- `apps/api/src/models/Act.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/Article.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/Category.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/Judgment.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/LegalTerm.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/Section.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/Source.ts` — import { Schema, model } from 'mongoose';
+- `apps/api/src/models/User.ts` — import { Schema, model, type InferSchemaType } from 'mongoose';
+- `apps/api/src/modules/auth/auth.controller.ts` — import type { Request, Response } from 'express';
+- `apps/api/src/modules/auth/auth.routes.ts` — import { Router } from 'express';
+- `apps/api/src/modules/auth/auth.schemas.ts` — import { z } from 'zod';
+- `apps/api/src/modules/auth/auth.service.ts` — import bcrypt from 'bcryptjs';
+- `apps/api/src/modules/content/content.controller.ts` — import type { Request, Response } from 'express';
+- `apps/api/src/modules/content/content.routes.ts` — import { Router } from 'express';
+- `apps/api/src/server.ts` — import { app } from './app.js';
+- `apps/api/src/tests/health.test.ts` — import { describe, it, expect } from 'vitest';
+- `apps/api/src/utils/asyncHandler.ts` — import type { Request, Response, NextFunction, RequestHandler } from 'express';
+- `apps/api/src/utils/httpError.ts` — export class HttpError extends Error {
+- `apps/api/tsconfig.json` — {
+- `apps/web/.env.example` — NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+- `apps/web/next-env.d.ts` — /// <reference types="next" />
+- `apps/web/next.config.ts` — import type { NextConfig } from 'next';
+- `apps/web/package.json` — {
+- `apps/web/postcss.config.mjs` — export default {
+- `apps/web/src/app/acts/page.tsx` — import { apiGet } from '@/lib/api';
+- `apps/web/src/app/admin/acts/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/admin/articles/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/admin/judgments/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/admin/layout.tsx` — import Link from 'next/link';
+- `apps/web/src/app/admin/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/admin/terms/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/articles/[slug]/page.tsx` — import { notFound } from 'next/navigation';
+- `apps/web/src/app/articles/page.tsx` — import Link from 'next/link';
+- `apps/web/src/app/error.tsx` — 'use client';
+- `apps/web/src/app/globals.css` — @tailwind base;
+- `apps/web/src/app/judgments/page.tsx` — import { apiGet } from '@/lib/api';
+- `apps/web/src/app/layout.tsx` — import type { Metadata } from 'next';
+- `apps/web/src/app/legal-dictionary/page.tsx` — import { apiGet } from '@/lib/api';
+- `apps/web/src/app/loading.tsx` — export default function Loading() { return <div className="container-page py-20"><div className="h-8
+- `apps/web/src/app/login/page.tsx` — import { SectionTitle } from '@/components/SectionTitle';
+- `apps/web/src/app/not-found.tsx` — import Link from 'next/link';
+- `apps/web/src/app/page.tsx` — import Link from 'next/link';
+- `apps/web/src/app/robots.ts` — import type { MetadataRoute } from 'next';
+- `apps/web/src/app/sitemap.ts` — import type { MetadataRoute } from 'next';
+- `apps/web/src/components/SectionTitle.tsx` — export function SectionTitle({ eyebrow, title, description }: { eyebrow?: string; title: string; des
+- `apps/web/src/components/SiteFooter.tsx` — import Link from 'next/link';
+- `apps/web/src/components/SiteHeader.tsx` — import Link from 'next/link';
+- `apps/web/src/lib/api.ts` — const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
+- `apps/web/src/lib/site.ts` — export const siteConfig = {
+- `apps/web/src/types/content.ts` — export type ArticleSummary = {
+- `apps/web/tailwind.config.ts` — import type { Config } from 'tailwindcss';
+- `apps/web/tsconfig.json` — {
+- `docs/API.md` — # API Reference (starter)
+- `docs/DEPLOYMENT.md` — # Deployment checklist
+- `docs/SYSTEM_DESIGN.md` — # LawAuthority — System Design
+- `package.json` — {
+- `tsconfig.base.json` — {
