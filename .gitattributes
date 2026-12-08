@@ -1,0 +1,2 @@
+# Binary documents must never be line-ending converted.
+*.pdf binary
