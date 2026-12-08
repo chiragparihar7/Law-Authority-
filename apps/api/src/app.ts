@@ -44,6 +44,8 @@ app.use(
     limit: 120,
     standardHeaders: true,
     legacyHeaders: false,
+    // The automated test suite sends many requests from one address.
+    skip: () => env.NODE_ENV === "test",
   }),
 );
 

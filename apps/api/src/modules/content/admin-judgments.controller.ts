@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Judgment } from "../../models/Judgment.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
+import { containsInsensitive } from "../../utils/regex.js";
 
 import {
   createJudgmentSchema,
@@ -63,6 +64,39 @@ function isInvalidDateError(error: unknown): boolean {
   );
 }
 
+/**
+ * Build the list filter shared by the public and admin judgment lists.
+ * All user-supplied text is regex-escaped (see utils/regex.ts).
+ */
+export function buildJudgmentFilter(params: {
+  search?: string;
+  court?: string;
+  status?: string;
+}): Record<string, unknown> {
+  const filter: Record<string, unknown> = {};
+
+  if (params.status) {
+    filter.status = params.status;
+  }
+
+  if (params.court) {
+    filter.court = containsInsensitive(params.court);
+  }
+
+  if (params.search) {
+    const pattern = containsInsensitive(params.search);
+    filter.$or = [
+      { title: pattern },
+      { summary: pattern },
+      { citation: pattern },
+      { caseNumber: pattern },
+      { court: pattern },
+    ];
+  }
+
+  return filter;
+}
+
 // ---------------------------------------------
 // Public: List published judgments
 // ---------------------------------------------
@@ -81,26 +115,12 @@ export const listPublicJudgments = asyncHandler(
 
     const { page, limit, search, court } = parsed.data;
 
-    const filter: Record<string, unknown> = {
+    // Public list: always restricted to published records.
+    const filter = buildJudgmentFilter({
+      search,
+      court,
       status: "published",
-    };
-
-    if (court) {
-      filter.court = {
-        $regex: court,
-        $options: "i",
-      };
-    }
-
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { summary: { $regex: search, $options: "i" } },
-        { citation: { $regex: search, $options: "i" } },
-        { caseNumber: { $regex: search, $options: "i" } },
-        { court: { $regex: search, $options: "i" } },
-      ];
-    }
+    });
 
     const [items, total] = await Promise.all([
       Judgment.find(filter)
@@ -171,28 +191,7 @@ export const listAdminJudgments = asyncHandler(
 
     const { page, limit, search, court, status } = parsed.data;
 
-    const filter: Record<string, unknown> = {};
-
-    if (status) {
-      filter.status = status;
-    }
-
-    if (court) {
-      filter.court = {
-        $regex: court,
-        $options: "i",
-      };
-    }
-
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { summary: { $regex: search, $options: "i" } },
-        { citation: { $regex: search, $options: "i" } },
-        { caseNumber: { $regex: search, $options: "i" } },
-        { court: { $regex: search, $options: "i" } },
-      ];
-    }
+    const filter = buildJudgmentFilter({ search, court, status });
 
     const [items, total] = await Promise.all([
       Judgment.find(filter)
