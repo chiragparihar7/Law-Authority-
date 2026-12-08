@@ -33,12 +33,6 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link
-          href="/login"
-          className="rounded-lg bg-legal-blue px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-700"
-        >
-          Sign in
-        </Link>
       </div>
     </header>
   );

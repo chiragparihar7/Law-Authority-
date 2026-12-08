@@ -4,7 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { validateBody } from "../../middleware/validate.js";
 import { authenticate } from "../../middleware/authenticate.js";
-import { registerSchema, loginSchema } from "./auth.schemas.js";
+import { loginSchema } from "./auth.schemas.js";
 import * as controller from "./auth.controller.js";
 
 const router = Router();
@@ -16,12 +16,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-router.post(
-  "/register",
-  authLimiter,
-  validateBody(registerSchema),
-  asyncHandler(controller.register),
-);
+// Public self-registration is disabled. Accounts are created only by
+// authorized administrators (see apps/api/src/scripts).
 
 router.post(
   "/login",

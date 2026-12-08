@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { User } from "../../models/User.js";
 import { env } from "../../config/env.js";
 import { HttpError } from "../../utils/httpError.js";
-import type { LoginInput, RegisterInput } from "./auth.schemas.js";
+import type { LoginInput } from "./auth.schemas.js";
 
 const ADMIN_ALLOWED_ROLES = ["admin", "editor", "reviewer"] as const;
 
@@ -62,32 +62,6 @@ function createAccessToken(user: {
       expiresIn: env.JWT_ACCESS_TTL as jwt.SignOptions["expiresIn"],
     },
   );
-}
-
-export async function register(input: RegisterInput) {
-  const email = input.email.toLowerCase();
-
-  if (await User.exists({ email })) {
-    throw new HttpError(
-      409,
-      "EMAIL_IN_USE",
-      "An account with this email already exists",
-    );
-  }
-
-  const passwordHash = await bcrypt.hash(
-    input.password,
-    env.BCRYPT_ROUNDS,
-  );
-
-  const user = await User.create({
-    name: input.name,
-    email,
-    passwordHash,
-    role: "reader",
-  });
-
-  return { user: safeUser(user) };
 }
 
 export async function login(input: LoginInput) {

@@ -2,12 +2,6 @@
 import type { Request, Response } from "express";
 import * as service from "./auth.service.js";
 
-export async function register(req: Request, res: Response) {
-  const result = await service.register(req.body);
-
-  res.status(201).json({ data: result });
-}
-
 export async function login(req: Request, res: Response) {
   const result = await service.login(req.body);
 

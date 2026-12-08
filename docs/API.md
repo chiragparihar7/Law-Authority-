@@ -5,7 +5,8 @@ Base URL: `http://localhost:5000/api/v1`
 - `GET /health` — health check.
 
 ## Authentication
-- `POST /auth/register` — `{ name, email, password }`
+- Public self-registration is disabled. Accounts are created by administrators (`apps/api/src/scripts/createAdmin.ts`).
+- `POST /auth/admin/login` — staff sign-in used by the admin panel.
 - `POST /auth/login` — `{ email, password }`, returns access token and safe user DTO.
 - `GET /auth/me` — requires `Authorization: Bearer <accessToken>`.
 - `POST /auth/logout` — starter acknowledgement; implement server-side session/token revocation for production.
