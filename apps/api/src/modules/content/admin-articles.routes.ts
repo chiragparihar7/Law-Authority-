@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { createWorkflowRouter } from "../workflow/workflow.routes.js";
 import { authenticate, authorize } from "../../middleware/authenticate.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import * as controller from "./admin-articles.controller.js";
@@ -7,6 +8,10 @@ import * as controller from "./admin-articles.controller.js";
 const router = Router();
 
 router.use(authenticate);
+
+// Legal-review workflow: submit / approve / reject / publish / unpublish /
+// archive / restore and review history (see modules/workflow).
+router.use(createWorkflowRouter("article"));
 
 router.get(
   "/",

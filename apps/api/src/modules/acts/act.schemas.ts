@@ -39,7 +39,8 @@ const actFields = {
   year: z.coerce.number().int().min(1800).max(2200).optional(),
   jurisdiction: z.enum(["central", "state", "union_territory"]),
   state: optionalText,
-  status: z.enum(["draft", "published", "archived"]).default("draft"),
+  // `status` is not accepted: Acts start as drafts and change state only
+  // through the legal-review workflow endpoints.
   officialSourceUrl: optionalUrl,
   enactmentDate: optionalDate,
   effectiveFrom: optionalDate,
@@ -58,7 +59,6 @@ export const updateActSchema = z
     year: actFields.year,
     jurisdiction: actFields.jurisdiction.optional(),
     state: actFields.state,
-    status: actFields.status.optional(),
     officialSourceUrl: actFields.officialSourceUrl,
     enactmentDate: actFields.enactmentDate,
     effectiveFrom: actFields.effectiveFrom,

@@ -9,7 +9,6 @@ export type ActFormValues = {
   year?: number | string;
   jurisdiction: "central" | "state" | "union_territory";
   state?: string;
-  status: "draft" | "published" | "archived";
   officialSourceUrl?: string;
   enactmentDate?: string;
   effectiveFrom?: string;
@@ -47,7 +46,6 @@ export function ActForm({
     year: "",
     jurisdiction: "central" as const,
     state: "",
-    status: "draft" as const,
     officialSourceUrl: "",
     enactmentDate: "",
     effectiveFrom: "",
@@ -165,23 +163,6 @@ export function ActForm({
               className={inputClass}
               placeholder="e.g. Gujarat"
             />
-          </label>
-
-          <label className={labelClass}>
-            Publication status *
-            <select
-              name="status"
-              required
-              defaultValue={act.status}
-              className={inputClass}
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
-            </select>
-            <span className="mt-1 block font-normal text-slate-500">
-              Only published Acts should appear on the public site.
-            </span>
           </label>
 
           <label className={labelClass}>

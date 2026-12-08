@@ -3,8 +3,15 @@ import Link from "next/link";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminApi } from "@/lib/admin-api";
 import { deleteActAction } from "./actions";
+import {
+  CONTENT_STATUSES,
+  isContentStatus,
+  statusBadgeClass,
+  statusLabel,
+  type ContentStatus,
+} from "@/lib/content-status";
 
-type ActStatus = "draft" | "published" | "archived";
+type ActStatus = ContentStatus;
 type Jurisdiction = "central" | "state" | "union_territory";
 
 type Act = {
@@ -78,7 +85,7 @@ const inputClass =
   "w-full rounded-lg border border-legal-border bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-legal-gold focus:ring-2 focus:ring-legal-gold/20";
 
 function isActStatus(value: string): value is ActStatus {
-  return ["draft", "published", "archived"].includes(value);
+  return isContentStatus(value);
 }
 
 function isJurisdiction(value: string): value is Jurisdiction {
@@ -165,23 +172,12 @@ function extractList(response: unknown): {
   };
 }
 
-function getStatusClasses(status: ActStatus) {
-  switch (status) {
-    case "published":
-      return "bg-emerald-50 text-emerald-700 ring-emerald-200";
-    case "draft":
-      return "bg-amber-50 text-amber-700 ring-amber-200";
-    case "archived":
-      return "bg-slate-100 text-slate-600 ring-slate-200";
-  }
-}
-
 function StatusBadge({ status }: { status: ActStatus }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${getStatusClasses(status)}`}
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusBadgeClass(status)}`}
     >
-      {status}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -424,9 +420,11 @@ export default async function ActsPage({ searchParams }: PageProps) {
               className={`${inputClass} mt-2`}
             >
               <option value="">All statuses</option>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
+              {CONTENT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {statusLabel(value)}
+                </option>
+              ))}
             </select>
           </label>
 

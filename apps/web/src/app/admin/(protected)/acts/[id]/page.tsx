@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminApi } from "@/lib/admin-api";
+import { requireAdmin } from "@/lib/admin-auth";
+import { WorkflowPanel, type WorkflowItem } from "@/components/admin/WorkflowPanel";
+import { statusBadgeClass, statusLabel } from "@/lib/content-status";
 
 type Act = {
   _id: string;
@@ -13,7 +16,6 @@ type Act = {
   year?: number;
   jurisdiction: "central" | "state" | "union_territory";
   state?: string;
-  status: "draft" | "published" | "archived";
   officialSourceUrl?: string;
   enactmentDate?: string;
   effectiveFrom?: string;
@@ -21,7 +23,7 @@ type Act = {
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
-};
+} & WorkflowItem;
 
 type ApiResponse = {
   data?: Act | { act?: Act; data?: Act };
@@ -30,6 +32,7 @@ type ApiResponse = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; workflow?: string; saved?: string }>;
 };
 
 function extractAct(response: ApiResponse | Act): Act | null {
@@ -82,18 +85,12 @@ function formatJurisdiction(value: Act["jurisdiction"]) {
   } 
 }
 
-function StatusBadge({ status }: { status: Act["status"] }) {
-  const styles: Record<Act["status"], string> = {
-    published: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    draft: "bg-amber-50 text-amber-700 ring-amber-200",
-    archived: "bg-slate-100 text-slate-600 ring-slate-200",
-  };
-
+function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${styles[status]}`}
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${statusBadgeClass(status)}`}
     >
-      {status}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -119,8 +116,10 @@ function Detail({
   );
 }
 
-export default async function ActDetailsPage({ params }: PageProps) {
+export default async function ActDetailsPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const query = await searchParams;
+  const admin = await requireAdmin();
 
   let act: Act | null = null;
   let loadError = "";
@@ -191,6 +190,32 @@ export default async function ActDetailsPage({ params }: PageProps) {
           </Link>
         </div>
       </div>
+
+      {query.error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {query.error}
+        </div>
+      )}
+
+      {query.saved && !query.error && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          Changes saved.
+        </div>
+      )}
+
+      <WorkflowPanel
+        contentType="acts"
+        item={act}
+        role={admin.role}
+        returnTo={`/admin/acts/${act._id}`}
+        notice={query.workflow}
+      />
 
       <section className="rounded-xl border border-legal-border bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -266,7 +291,7 @@ export default async function ActDetailsPage({ params }: PageProps) {
             value={formatJurisdiction(act.jurisdiction)}
           />
           <Detail label="State / Union Territory" value={act.state} />
-          <Detail label="Publication status" value={act.status} />
+          <Detail label="Publication status" value={statusLabel(act.status)} />
         </dl>
       </section>
 

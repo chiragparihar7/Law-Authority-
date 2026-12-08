@@ -2,8 +2,14 @@
 import Link from "next/link";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminApi } from "@/lib/admin-api";
+import {
+  STATUS_FILTER_OPTIONS,
+  statusBadgeClass,
+  statusLabel,
+  type ContentStatus,
+} from "@/lib/content-status";
 
-type JudgmentStatus = "draft" | "published" | "archived";
+type JudgmentStatus = ContentStatus;
 
 type Judgment = {
   _id: string;
@@ -34,12 +40,7 @@ type PageProps = {
   }>;
 };
 
-const statuses = [
-  { value: "", label: "All statuses" },
-  { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
-  { value: "archived", label: "Archived" },
-];
+const statuses = STATUS_FILTER_OPTIONS;
 
 function formatDate(value?: string) {
   if (!value) return "—";
@@ -54,16 +55,6 @@ function formatDate(value?: string) {
   }).format(date);
 }
 
-function statusClass(status: JudgmentStatus) {
-  switch (status) {
-    case "published":
-      return "bg-green-100 text-green-800";
-    case "archived":
-      return "bg-slate-200 text-slate-700";
-    default:
-      return "bg-amber-100 text-amber-800";
-  }
-}
 
 export default async function Page({ searchParams }: PageProps) {
   const params = await searchParams;
@@ -259,8 +250,8 @@ export default async function Page({ searchParams }: PageProps) {
                     </td>
 
                     <td className="px-5 py-4">
-                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${statusClass(judgment.status)}`}>
-                        {judgment.status}
+                      <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${statusBadgeClass(judgment.status)}`}>
+                        {statusLabel(judgment.status)}
                       </span>
                     </td>
 

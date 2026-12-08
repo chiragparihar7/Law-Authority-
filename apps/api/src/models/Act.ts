@@ -1,4 +1,5 @@
 import { Schema, model } from "mongoose";
+import { reviewFields, statusField } from "./shared/contentWorkflow.js";
 const actSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 240 },
@@ -18,12 +19,8 @@ const actSchema = new Schema(
       required: true,
     },
     state: String,
-    status: {
-      type: String,
-      enum: ["draft", "published", "archived"],
-      default: "draft",
-      index: true,
-    },
+    status: statusField,
+    ...reviewFields,
     officialSourceUrl: String,
     enactmentDate: Date,
     effectiveFrom: Date,

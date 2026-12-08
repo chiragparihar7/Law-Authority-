@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
 import { SectionTitle } from "@/components/SectionTitle";
 import ArticleRichTextEditor from "@/components/admin/ArticleRichTextEditor";
+import { WorkflowPanel } from "@/components/admin/WorkflowPanel";
+import { requireAdmin } from "@/lib/admin-auth";
+import type { ContentStatus } from "@/lib/content-status";
 
 type Article = {
   _id: string;
@@ -13,7 +16,15 @@ type Article = {
   body: string;
   category?: string | { _id: string; name?: string } | null;
   tags?: string[];
-  status: "draft" | "in_review" | "approved" | "published" | "archived";
+  status: ContentStatus;
+  contentVersion?: number;
+  approval?: { contentVersion: number; approvedAt: string };
+  lastReview?: {
+    decision: "approved" | "rejected";
+    reason?: string;
+    decidedAt: string;
+  };
+  submittedForReviewAt?: string;
   seoTitle?: string;
   seoDescription?: string;
   canonicalUrl?: string;
@@ -21,7 +32,7 @@ type Article = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; workflow?: string; saved?: string }>;
 };
 
 async function updateArticle(formData: FormData) {
@@ -40,7 +51,6 @@ async function updateArticle(formData: FormData) {
   const seoTitle = String(formData.get("seoTitle") ?? "").trim();
   const seoDescription = String(formData.get("seoDescription") ?? "").trim();
   const canonicalUrl = String(formData.get("canonicalUrl") ?? "").trim();
-  const statusValue = String(formData.get("intent") ?? "draft");
 
   if (!id || !title || !slug || !excerpt || !body) {
     redirect(
@@ -54,14 +64,6 @@ async function updateArticle(formData: FormData) {
     redirect(
       `/admin/articles/${encodeURIComponent(id)}?error=${encodeURIComponent(
         "Use lowercase letters, numbers and hyphens in the slug.",
-      )}`,
-    );
-  }
-
-  if (statusValue !== "draft" && statusValue !== "in_review") {
-    redirect(
-      `/admin/articles/${encodeURIComponent(id)}?error=${encodeURIComponent(
-        "Invalid article status.",
       )}`,
     );
   }
@@ -96,7 +98,6 @@ async function updateArticle(formData: FormData) {
         seoTitle: seoTitle || undefined,
         seoDescription: seoDescription || undefined,
         canonicalUrl: canonicalUrl || undefined,
-        status: statusValue,
       },
     },
   );
@@ -109,7 +110,7 @@ async function updateArticle(formData: FormData) {
     );
   }
 
-  redirect("/admin/articles");
+  redirect(`/admin/articles/${encodeURIComponent(id)}?saved=1`);
 }
 
 export default async function EditArticlePage({
@@ -118,6 +119,7 @@ export default async function EditArticlePage({
 }: PageProps) {
   const { id } = await params;
   const query = await searchParams;
+  const admin = await requireAdmin();
 
   const result = await adminApi<Article>(
     `/admin/articles/${encodeURIComponent(id)}`,
@@ -187,6 +189,23 @@ export default async function EditArticlePage({
           {query.error}
         </div>
       )}
+
+      {query.saved && !query.error && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          Changes saved.
+        </div>
+      )}
+
+      <WorkflowPanel
+        contentType="articles"
+        item={article}
+        role={admin.role}
+        returnTo={`/admin/articles/${article._id}`}
+        notice={query.workflow}
+      />
 
       <form action={updateArticle} className="space-y-6">
         <input type="hidden" name="id" value={article._id} />
@@ -388,38 +407,13 @@ export default async function EditArticlePage({
         </section>
 
         <section className="rounded-xl border border-legal-border bg-white p-6">
-          <h2 className="text-lg font-semibold text-legal-navy">
-            Publishing workflow
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Current status: {article.status.replace("_", " ")}
+          <p className="text-sm text-slate-500">
+            Saving keeps the current status. Changing the title, summary, body or
+            sources of an approved article withdraws its approval; published articles
+            must be unpublished before their legal content can change.
           </p>
 
-          <label
-            htmlFor="intent"
-            className="mb-2 mt-5 block text-sm font-medium text-slate-700"
-          >
-            Save status
-          </label>
-
-          <select
-            id="intent"
-            name="intent"
-            defaultValue={
-              article.status === "in_review" ? "in_review" : "draft"
-            }
-            className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none focus:border-legal-navy md:max-w-sm"
-          >
-            <option value="draft">Draft</option>
-            <option value="in_review">Submit for review</option>
-          </select>
-
-          <p className="mt-2 text-xs text-slate-500">
-            Approval, publishing, and archiving are handled separately.
-          </p>
-
-          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-legal-border pt-5 sm:flex-row sm:justify-end">
+          <div className="mt-5 flex flex-col-reverse gap-3 border-t border-legal-border pt-5 sm:flex-row sm:justify-end">
             <Link
               href="/admin/articles"
               className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"

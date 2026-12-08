@@ -96,19 +96,6 @@ export default async function NewLegalTermPage({
               </select>
             </label>
 
-            <label className={labelClass}>
-              Publication status *
-              <select
-                name="status"
-                defaultValue="draft"
-                required
-                className={inputClass}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
-            </label>
           </div>
 
           <label className={`${labelClass} mt-5`}>

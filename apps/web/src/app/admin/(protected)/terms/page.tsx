@@ -2,6 +2,13 @@
 import Link from "next/link";
 import { adminApi } from "@/lib/admin-api";
 import { SectionTitle } from "@/components/SectionTitle";
+import {
+  CONTENT_STATUSES,
+  isContentStatus,
+  statusBadgeClass,
+  statusLabel,
+  type ContentStatus,
+} from "@/lib/content-status";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +19,7 @@ type LegalTerm = {
   definition: string;
   language?: string;
   sourceUrl?: string;
-  status: "draft" | "published" | "archived";
+  status: ContentStatus;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -37,16 +44,6 @@ type PageProps = {
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-legal-gold focus:ring-2 focus:ring-legal-gold/20";
 
-function statusClass(status: LegalTerm["status"]) {
-  switch (status) {
-    case "published":
-      return "bg-emerald-50 text-emerald-700";
-    case "archived":
-      return "bg-slate-100 text-slate-600";
-    default:
-      return "bg-amber-50 text-amber-700";
-  }
-}
 
 function formatDate(value?: string) {
   if (!value) return "—";
@@ -83,11 +80,7 @@ export default async function LegalTermsAdminPage({
   const params = await searchParams;
 
   const search = params.search?.trim() ?? "";
-  const status = ["draft", "published", "archived"].includes(
-    params.status ?? "",
-  )
-    ? params.status!
-    : "";
+  const status = isContentStatus(params.status) ? params.status : "";
   const page = Math.max(1, Number(params.page) || 1);
 
   const query = new URLSearchParams({
@@ -195,9 +188,11 @@ export default async function LegalTermsAdminPage({
             className={inputClass}
           >
             <option value="">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
-            <option value="archived">Archived</option>
+            {CONTENT_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {statusLabel(value)}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -278,9 +273,9 @@ export default async function LegalTermsAdminPage({
 
                         <td className="px-5 py-4">
                           <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(item.status)}`}
+                            className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusBadgeClass(item.status)}`}
                           >
-                            {item.status}
+                            {statusLabel(item.status)}
                           </span>
                         </td>
 

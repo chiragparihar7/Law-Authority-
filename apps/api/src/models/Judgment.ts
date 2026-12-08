@@ -1,5 +1,6 @@
 
 import { Schema, model } from "mongoose";
+import { reviewFields, statusField } from "./shared/contentWorkflow.js";
 
 const judgmentSchema = new Schema(
   {
@@ -51,12 +52,8 @@ const judgmentSchema = new Schema(
       trim: true,
     },
 
-    status: {
-      type: String,
-      enum: ["draft", "published", "archived"],
-      default: "draft",
-      index: true,
-    },
+    status: statusField,
+    ...reviewFields,
 
     reviewedBy: {
       type: Schema.Types.ObjectId,

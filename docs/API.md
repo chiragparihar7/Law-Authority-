@@ -19,4 +19,15 @@ Base URL: `http://localhost:5000/api/v1`
 - `GET /judgments?limit=20&page=1` — published judgments.
 
 ## Admin / author modules
-Admin CRUD routes are scaffolded as a design target, not all wired in this starter. Add routes for draft creation, update, review, publication, source management and audit logs with server-side role and ownership checks before enabling the CMS in production.
+All admin routes require `Authorization: Bearer <accessToken>` and check the role server-side.
+
+- `/admin/articles`, `/admin/judgments`, `/admin/acts`, `/admin/legal-terms` — list, get, create, update, delete. Edits never change `status`. A legally material edit bumps `contentVersion`; it withdraws an approval, and on published content it is refused with `409 PUBLISHED_CONTENT_LOCKED`.
+- Legal-review workflow on each of those collections:
+  - `POST /:id/submit` — author (own content), editor, admin. From draft, rejected or approved.
+  - `POST /:id/approve` — **reviewer only**. Body `{ contentVersion, note? }`; must match the current version.
+  - `POST /:id/reject` — **reviewer only**. Body `{ contentVersion, reason }` (reason at least 10 characters).
+  - `POST /:id/publish` — editor, admin. Only from `approved` with an approval bound to the current version and content hash, and only when publish requirements are met (article: at least one source; judgment: source URL; act: official source URL).
+  - `POST /:id/unpublish`, `/archive`, `/restore` — editor, admin.
+  - `GET /:id/reviews` — append-only review history.
+
+List endpoints return pagination in `meta`: `{ page, limit, total, totalPages }`.

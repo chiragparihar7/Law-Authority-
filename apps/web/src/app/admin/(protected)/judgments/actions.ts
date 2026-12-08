@@ -20,7 +20,6 @@ function buildJudgmentPayload(formData: FormData) {
   const court = textValue(formData, "court");
   const sourceUrl = textValue(formData, "sourceUrl");
   const decisionDate = textValue(formData, "decisionDate");
-  const status = textValue(formData, "status") || "draft";
 
   if (title.length < 5) {
     throw new Error("Title must contain at least 5 characters.");
@@ -38,10 +37,6 @@ function buildJudgmentPayload(formData: FormData) {
     new URL(sourceUrl);
   } catch {
     throw new Error("Please enter a valid source URL.");
-  }
-
-  if (!["draft", "published", "archived"].includes(status)) {
-    throw new Error("Invalid judgment status.");
   }
 
   if (decisionDate && Number.isNaN(Date.parse(decisionDate))) {
@@ -69,7 +64,6 @@ function buildJudgmentPayload(formData: FormData) {
     summary: optionalValue(formData, "summary"),
     judgmentText: textValue(formData, "judgmentText"),
     sourceUrl,
-    status,
   };
 }
 
@@ -152,9 +146,7 @@ export async function updateJudgmentAction(formData: FormData) {
   revalidatePath(LIST_PATH);
   revalidatePath(`${LIST_PATH}/${id}`);
 
-  redirect(
-    `${LIST_PATH}?success=${encodeURIComponent("Judgment updated successfully.")}`,
-  );
+  redirect(`${LIST_PATH}/${id}?saved=1`);
 }
 
 export async function deleteJudgmentAction(formData: FormData) {

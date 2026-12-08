@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { Judgment } from "../../models/Judgment.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { containsInsensitive } from "../../utils/regex.js";
+import { CONTENT_TYPES, type WorkflowDoc } from "../workflow/workflow.config.js";
+import { editConflict, planContentEdit } from "../workflow/workflow.service.js";
 
 import {
   createJudgmentSchema,
@@ -368,27 +370,49 @@ export const updateJudgment = asyncHandler(
       }
     }
 
+    const existing = await Judgment.findById(id).lean();
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Judgment not found",
+      });
+    }
+
+    // Status is never changed by an edit. A legally material change bumps
+    // the content version and withdraws any approval; published judgments
+    // cannot be changed materially (409) until they are unpublished.
+    const plan = planContentEdit(
+      CONTENT_TYPES.judgment,
+      existing as unknown as WorkflowDoc,
+      input,
+    );
+
+    const update: Record<string, unknown> = { $set: { ...input, ...plan.set } };
+    if (Object.keys(plan.unset).length > 0) update.$unset = plan.unset;
+
     try {
-      const judgment = await Judgment.findByIdAndUpdate(
-        id,
-        { $set: input },
+      const judgment = await Judgment.findOneAndUpdate(
+        { _id: existing._id, ...plan.filter },
+        update,
         {
           new: true,
           runValidators: true,
         },
       );
 
-      if (!judgment) {
-        return res.status(404).json({
-          success: false,
-          message: "Judgment not found",
-        });
-      }
+      if (!judgment) editConflict();
 
       return res.status(200).json({
         success: true,
-        message: "Judgment updated successfully",
+        message: plan.approvalWithdrawn
+          ? "Judgment updated. The legal approval was withdrawn because legal content changed; submit it for review again."
+          : "Judgment updated successfully",
         data: judgment,
+        meta: {
+          materialChange: plan.materialChange,
+          approvalWithdrawn: plan.approvalWithdrawn,
+        },
       });
     } catch (error) {
       if (isDuplicateKeyError(error)) {

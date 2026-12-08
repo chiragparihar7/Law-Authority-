@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
 import { updateJudgmentAction } from "../actions";
 import { DeleteJudgmentForm } from "../DeleteJudgmentForm";
+import { WorkflowPanel, type WorkflowItem } from "@/components/admin/WorkflowPanel";
+import { requireAdmin } from "@/lib/admin-auth";
 
 type Judgment = {
   _id: string;
@@ -18,12 +20,11 @@ type Judgment = {
   summary?: string;
   judgmentText?: string;
   sourceUrl: string;
-  status: "draft" | "published" | "archived";
-};
+} & WorkflowItem;
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; workflow?: string; saved?: string }>;
 };
 
 const inputClass =
@@ -46,6 +47,7 @@ export default async function EditJudgmentPage({
 }: PageProps) {
   const { id } = await params;
   const query = await searchParams;
+  const admin = await requireAdmin();
 
   if (!/^[a-f\d]{24}$/i.test(id)) {
     notFound();
@@ -111,6 +113,23 @@ export default async function EditJudgmentPage({
           {query.error}
         </div>
       )}
+
+      {query.saved && !query.error && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+        >
+          Changes saved.
+        </div>
+      )}
+
+      <WorkflowPanel
+        contentType="judgments"
+        item={judgment}
+        role={admin.role}
+        returnTo={`/admin/judgments/${judgment._id}`}
+        notice={query.workflow}
+      />
 
       <form action={updateJudgmentAction} className="space-y-6">
         <input type="hidden" name="id" value={judgment._id} />
@@ -193,19 +212,6 @@ export default async function EditJudgmentPage({
               />
             </label>
 
-            <label className={labelClass}>
-              Publication status *
-              <select
-                name="status"
-                required
-                defaultValue={judgment.status}
-                className={inputClass}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
-            </label>
           </div>
         </section>
 

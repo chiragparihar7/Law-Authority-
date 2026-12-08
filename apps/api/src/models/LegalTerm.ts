@@ -1,4 +1,5 @@
 import { Schema, model } from "mongoose";
+import { reviewFields, statusField } from "./shared/contentWorkflow.js";
 const legalTermSchema = new Schema(
   {
     term: { type: String, required: true, trim: true, maxlength: 120 },
@@ -12,12 +13,8 @@ const legalTermSchema = new Schema(
     definition: { type: String, required: true, maxlength: 5000 },
     language: { type: String, default: "en" },
     sourceUrl: String,
-    status: {
-      type: String,
-      enum: ["draft", "published", "archived"],
-      default: "draft",
-      index: true,
-    },
+    status: statusField,
+    ...reviewFields,
   },
   { timestamps: true },
 );

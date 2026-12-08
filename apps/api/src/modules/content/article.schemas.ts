@@ -1,5 +1,6 @@
 
 import { z } from "zod";
+import { CONTENT_STATUSES } from "../../models/shared/contentWorkflow.js";
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID");
 
@@ -42,9 +43,9 @@ export const updateArticleSchema = z
     sources: sourceIdsSchema.optional(),
     seoTitle: z.string().trim().max(70).optional(),
     seoDescription: z.string().trim().max(170).optional(),
-    status: z
-      .enum(["draft", "in_review", "approved", "published", "archived"])
-      .optional(),
+    // `status` is intentionally not accepted here. Review and publication
+    // go through the workflow endpoints (modules/workflow) so they cannot
+    // bypass legal approval.
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {
@@ -55,9 +56,7 @@ export const listAdminArticlesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   search: z.string().trim().max(100).optional(),
-  status: z
-    .enum(["draft", "in_review", "approved", "published", "archived"])
-    .optional(),
+  status: z.enum(CONTENT_STATUSES).optional(),
 });
 
 export const articleIdSchema = z.object({

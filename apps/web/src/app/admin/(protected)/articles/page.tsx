@@ -1,15 +1,15 @@
 
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminApi } from "@/lib/admin-api";
+import {
+  STATUS_FILTER_OPTIONS,
+  statusBadgeClass,
+  statusLabel,
+  type ContentStatus,
+} from "@/lib/content-status";
 
-type ArticleStatus =
-  | "draft"
-  | "in_review"
-  | "approved"
-  | "published"
-  | "archived";
+type ArticleStatus = ContentStatus;
 
 type Article = {
   _id: string;
@@ -38,23 +38,11 @@ type PageProps = {
     page?: string;
     search?: string;
     status?: string;
-    updated?: string;
     error?: string;
   }>;
 };
 
-const statuses: { value: "" | ArticleStatus; label: string }[] = [
-  { value: "", label: "All statuses" },
-  { value: "draft", label: "Draft" },
-  { value: "in_review", label: "In review" },
-  { value: "approved", label: "Approved" },
-  { value: "published", label: "Published" },
-  { value: "archived", label: "Archived" },
-];
-
-const validStatuses = statuses
-  .filter((item) => item.value !== "")
-  .map((item) => item.value) as ArticleStatus[];
+const statuses = STATUS_FILTER_OPTIONS;
 
 function formatDate(value?: string) {
   if (!value) return "—";
@@ -68,94 +56,6 @@ function formatDate(value?: string) {
     month: "short",
     year: "numeric",
   }).format(date);
-}
-
-function statusLabel(status: ArticleStatus) {
-  return status.replace("_", " ");
-}
-
-function statusBadgeClass(status: ArticleStatus) {
-  switch (status) {
-    case "published":
-      return "bg-green-100 text-green-800";
-    case "approved":
-      return "bg-blue-100 text-blue-800";
-    case "in_review":
-      return "bg-amber-100 text-amber-800";
-    case "archived":
-      return "bg-slate-200 text-slate-700";
-    default:
-      return "bg-slate-100 text-slate-700";
-  }
-}
-
-function safeReturnPath(value: string) {
-  // Only permit redirects back to the article-management section.
-  if (
-    value.startsWith("/admin/articles") &&
-    !value.startsWith("//") &&
-    !value.includes("\\")
-  ) {
-    return value;
-  }
-
-  return "/admin/articles";
-}
-
-async function updateArticleStatus(formData: FormData) {
-  "use server";
-
-  const articleId = String(formData.get("articleId") ?? "").trim();
-  const requestedStatus = String(formData.get("status") ?? "");
-  const returnTo = safeReturnPath(
-    String(formData.get("returnTo") ?? "/admin/articles"),
-  );
-
-  if (!/^[a-f\d]{24}$/i.test(articleId)) {
-    redirect(
-      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-        "Invalid article ID.",
-      )}`,
-    );
-  }
-
-  if (!validStatuses.includes(requestedStatus as ArticleStatus)) {
-    redirect(
-      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-        "Please select a valid article status.",
-      )}`,
-    );
-  }
-
-  try {
-    const result = await adminApi(
-      `/admin/articles/${articleId}`,
-      {
-        method: "PATCH",
-        body: { status: requestedStatus },
-      },
-    );
-
-    if (!result.ok) {
-      redirect(
-        `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-          result.message ?? "Unable to update article status.",
-        )}`,
-      );
-    }
-  } catch {
-    // A redirect throws internally in Next.js; let Next.js handle it.
-    // Other errors are reported below.
-    redirect(
-      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
-        "The status update failed. Check your API endpoint and server logs.",
-      )}`,
-    );
-  }
-
-  redirect(
-    `${returnTo}${returnTo.includes("?") ? "&" : "?"}updated=1`,
-  );
 }
 
 export default async function Page({ searchParams }: PageProps) {
@@ -207,12 +107,6 @@ export default async function Page({ searchParams }: PageProps) {
     return `/admin/articles?${next.toString()}`;
   }
 
-  const messageUrl = `/admin/articles?${new URLSearchParams({
-    ...(search ? { search } : {}),
-    ...(status ? { status } : {}),
-    page: String(currentPage),
-  }).toString()}`;
-
   return (
     <div className="space-y-8">
       <SectionTitle
@@ -220,15 +114,6 @@ export default async function Page({ searchParams }: PageProps) {
         title="Article management"
         description="Manage legal articles, monitor workflow status, publish approved content, and open articles for editing."
       />
-
-      {params.updated === "1" && (
-        <div
-          role="status"
-          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
-        >
-          Article status updated successfully.
-        </div>
-      )}
 
       {params.error && (
         <div
@@ -271,8 +156,8 @@ export default async function Page({ searchParams }: PageProps) {
               All articles
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Search articles, filter their status, and update the
-              publication workflow.
+              Search articles and filter by status. Open an article to
+              edit it, submit it for legal review or publish it.
             </p>
           </div>
 
@@ -367,7 +252,7 @@ export default async function Page({ searchParams }: PageProps) {
 
                     <td className="px-5 py-4">
                       <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${statusBadgeClass(
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${statusBadgeClass(
                           article.status,
                         )}`}
                       >
@@ -388,7 +273,7 @@ export default async function Page({ searchParams }: PageProps) {
                     </td>
 
                     <td className="px-5 py-4">
-                      <div className="flex min-w-[290px] flex-col items-end gap-3">
+                      <div className="flex min-w-[180px] flex-col items-end gap-2">
                         <Link
                           href={`/admin/articles/${article._id}`}
                           className="font-semibold text-legal-navy underline-offset-4 hover:underline"
@@ -396,42 +281,9 @@ export default async function Page({ searchParams }: PageProps) {
                           View / Edit
                         </Link>
 
-                        <form
-                          action={updateArticleStatus}
-                          className="flex flex-wrap items-center justify-end gap-2"
-                        >
-                          <input
-                            type="hidden"
-                            name="articleId"
-                            value={article._id}
-                          />
-
-                          <input
-                            type="hidden"
-                            name="returnTo"
-                            value={messageUrl}
-                          />
-
-                          <select
-                            name="status"
-                            defaultValue={article.status}
-                            aria-label={`Status for ${article.title}`}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm capitalize outline-none focus:border-legal-navy"
-                          >
-                            {validStatuses.map((item) => (
-                              <option key={item} value={item}>
-                                {statusLabel(item)}
-                              </option>
-                            ))}
-                          </select>
-
-                          <button
-                            type="submit"
-                            className="rounded-lg bg-legal-navy px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-                          >
-                            Update Status
-                          </button>
-                        </form>
+                        <span className="text-xs text-slate-500">
+                          Review and publishing: open the article
+                        </span>
                       </div>
                     </td>
                   </tr>

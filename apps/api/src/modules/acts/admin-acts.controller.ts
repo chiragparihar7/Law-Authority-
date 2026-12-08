@@ -2,6 +2,9 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Act } from "../../models/Act.js";
+import { CONTENT_STATUSES } from "../../models/shared/contentWorkflow.js";
+import { CONTENT_TYPES, type WorkflowDoc } from "../workflow/workflow.config.js";
+import { editConflict, planContentEdit } from "../workflow/workflow.service.js";
 
 function positiveInteger(
   value: unknown,
@@ -110,7 +113,7 @@ export async function listAdminActs(req: Request, res: Response) {
 
   const filter: Record<string, unknown> = {};
 
-  if (["draft", "published", "archived"].includes(status)) {
+  if ((CONTENT_STATUSES as readonly string[]).includes(status)) {
     filter.status = status;
   }
 
@@ -239,28 +242,51 @@ export async function updateAdminAct(req: Request, res: Response) {
     });
   }
 
+  const existing = await Act.findById(id).lean();
+
+  if (!existing) {
+    return res.status(404).json({
+      success: false,
+      error: {
+        code: "ACT_NOT_FOUND",
+        message: "Act not found.",
+      },
+    });
+  }
+
   try {
     const payload = normalizePayload(req.body);
 
-    const act = await Act.findByIdAndUpdate(id, payload, {
-      new: true,
-      runValidators: true,
-    });
+    // Status is never changed by an edit. A legally material change bumps
+    // the content version and withdraws any approval; published Acts cannot
+    // be changed materially (409) until they are unpublished.
+    const plan = planContentEdit(
+      CONTENT_TYPES.act,
+      existing as unknown as WorkflowDoc,
+      payload,
+    );
 
-    if (!act) {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "ACT_NOT_FOUND",
-          message: "Act not found.",
-        },
-      });
-    }
+    const update: Record<string, unknown> = { $set: { ...payload, ...plan.set } };
+    if (Object.keys(plan.unset).length > 0) update.$unset = plan.unset;
+
+    const act = await Act.findOneAndUpdate(
+      { _id: existing._id, ...plan.filter },
+      update,
+      { new: true, runValidators: true },
+    );
+
+    if (!act) editConflict();
 
     return res.status(200).json({
       success: true,
       data: act,
-      message: "Act updated successfully.",
+      message: plan.approvalWithdrawn
+        ? "Act updated. The legal approval was withdrawn because legal content changed; submit it for review again."
+        : "Act updated successfully.",
+      meta: {
+        materialChange: plan.materialChange,
+        approvalWithdrawn: plan.approvalWithdrawn,
+      },
     });
   } catch (error) {
     if (handleDuplicateSlug(error, res)) {

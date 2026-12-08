@@ -14,7 +14,6 @@ function readActForm(formData: FormData) {
     actNumber: text("actNumber") || undefined,
     jurisdiction: text("jurisdiction"),
     state: text("state") || undefined,
-    status: text("status"),
     officialSourceUrl: text("officialSourceUrl") || undefined,
     enactmentDate: text("enactmentDate") || undefined,
     effectiveFrom: text("effectiveFrom") || undefined,
@@ -44,10 +43,6 @@ function readActForm(formData: FormData) {
 
   if (!payload.jurisdiction) {
     throw new Error("Please select a jurisdiction.");
-  }
-
-  if (!payload.status) {
-    throw new Error("Please select a status.");
   }
 
   return payload;

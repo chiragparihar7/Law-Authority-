@@ -29,7 +29,6 @@ function buildLegalTermPayload(formData: FormData) {
   const definition = textValue(formData, "definition");
   const language = textValue(formData, "language") || "en";
   const sourceUrl = optionalValue(formData, "sourceUrl");
-  const status = textValue(formData, "status") || "draft";
 
   if (!term || term.length > 120) {
     throw new Error("Term is required and must not exceed 120 characters.");
@@ -54,10 +53,6 @@ function buildLegalTermPayload(formData: FormData) {
     throw new Error("Please select a supported language.");
   }
 
-  if (!["draft", "published", "archived"].includes(status)) {
-    throw new Error("Invalid publication status.");
-  }
-
   if (sourceUrl) {
     try {
       const parsedUrl = new URL(sourceUrl);
@@ -76,7 +71,6 @@ function buildLegalTermPayload(formData: FormData) {
     definition,
     language,
     ...(sourceUrl ? { sourceUrl } : {}),
-    status,
   };
 }
 
@@ -158,11 +152,9 @@ export async function updateLegalTermAction(formData: FormData) {
 
   revalidatePath(LIST_PATH);
   revalidatePath(`${LIST_PATH}/${id}`);
-  revalidatePath("/terms");
+  revalidatePath("/legal-dictionary");
 
-  redirect(
-    `${LIST_PATH}?success=${encodeURIComponent("Legal term updated successfully.")}`,
-  );
+  redirect(`${LIST_PATH}/${id}?saved=1`);
 }
 
 export async function deleteLegalTermAction(formData: FormData) {

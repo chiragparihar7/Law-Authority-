@@ -2,6 +2,8 @@
 import type { Request, Response } from "express";
 import { isValidObjectId } from "mongoose";
 import { LegalTerm } from "../../models/LegalTerm.js";
+import { CONTENT_TYPES, type WorkflowDoc } from "../workflow/workflow.config.js";
+import { editConflict, planContentEdit } from "../workflow/workflow.service.js";
 import {
   createLegalTermSchema,
   legalTermListQuerySchema,
@@ -144,7 +146,8 @@ export async function createAdminLegalTerm(
       definition: input.definition,
       language: input.language || "en",
       sourceUrl: input.sourceUrl || undefined,
-      status: input.status || "draft",
+      // New terms are always drafts; publication goes through modules/workflow.
+      status: "draft",
     });
 
     res.status(201).json({ data: item });
@@ -205,23 +208,46 @@ export async function updateAdminLegalTerm(
     update.language = "en";
   }
 
+  const existing = await LegalTerm.findById(id).lean();
+
+  if (!existing) {
+    res.status(404).json({
+      error: {
+        code: "LEGAL_TERM_NOT_FOUND",
+        message: "Legal term not found.",
+      },
+    });
+    return;
+  }
+
+  // Status is never changed by an edit. A legally material change bumps the
+  // content version and withdraws any approval; published terms cannot be
+  // changed materially (409) until they are unpublished.
+  const plan = planContentEdit(
+    CONTENT_TYPES.legalTerm,
+    existing as unknown as WorkflowDoc,
+    update,
+  );
+
+  const mongoUpdate: Record<string, unknown> = { $set: { ...update, ...plan.set } };
+  if (Object.keys(plan.unset).length > 0) mongoUpdate.$unset = plan.unset;
+
   try {
-    const item = await LegalTerm.findByIdAndUpdate(id, update, {
-      new: true,
-      runValidators: true,
-    }).lean();
+    const item = await LegalTerm.findOneAndUpdate(
+      { _id: existing._id, ...plan.filter },
+      mongoUpdate,
+      { new: true, runValidators: true },
+    ).lean();
 
-    if (!item) {
-      res.status(404).json({
-        error: {
-          code: "LEGAL_TERM_NOT_FOUND",
-          message: "Legal term not found.",
-        },
-      });
-      return;
-    }
+    if (!item) editConflict();
 
-    res.status(200).json({ data: item });
+    res.status(200).json({
+      data: item,
+      meta: {
+        materialChange: plan.materialChange,
+        approvalWithdrawn: plan.approvalWithdrawn,
+      },
+    });
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       sendDuplicateSlug(res);

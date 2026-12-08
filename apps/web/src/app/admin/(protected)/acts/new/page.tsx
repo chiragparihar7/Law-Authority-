@@ -43,7 +43,6 @@ export default async function NewActPage({ searchParams }: PageProps) {
         submitLabel="Create Act"
         initialValues={{
           jurisdiction: "central",
-          status: "draft",
         }}
       />
     </div>

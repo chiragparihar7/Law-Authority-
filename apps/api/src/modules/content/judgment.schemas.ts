@@ -1,5 +1,6 @@
 
 import { z } from "zod";
+import { CONTENT_STATUSES } from "../../models/shared/contentWorkflow.js";
 
 const optionalText = z.string().trim().optional();
 
@@ -30,7 +31,8 @@ decisionDate: z
   judgmentText: z.string().optional(),
 
   sourceUrl: z.string().trim().url(),
-  status: z.enum(["draft", "published", "archived"]).optional(),
+  // `status` is not accepted: new judgments start as drafts and change state
+  // only through the legal-review workflow endpoints.
 };
 
 export const createJudgmentSchema = z.object(judgmentFields);
@@ -48,5 +50,5 @@ export const judgmentListQuerySchema = z.object({
   // Length caps bound the cost of the (escaped) regex search.
   search: z.string().trim().max(100).optional(),
   court: z.string().trim().max(200).optional(),
-  status: z.enum(["draft", "published", "archived"]).optional(),
+  status: z.enum(CONTENT_STATUSES).optional(),
 });

@@ -6,6 +6,8 @@ import {
   deleteLegalTermAction,
   updateLegalTermAction,
 } from "../actions";
+import { WorkflowPanel, type WorkflowItem } from "@/components/admin/WorkflowPanel";
+import { requireAdmin } from "@/lib/admin-auth";
 
 type LegalTerm = {
   _id: string;
@@ -14,14 +16,13 @@ type LegalTerm = {
   definition: string;
   language?: string;
   sourceUrl?: string;
-  status: "draft" | "published" | "archived";
   createdAt?: string;
   updatedAt?: string;
-};
+} & WorkflowItem;
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; workflow?: string; saved?: string }>;
 };
 
 const inputClass =
@@ -35,6 +36,7 @@ export default async function EditLegalTermPage({
 }: PageProps) {
   const { id } = await params;
   const query = await searchParams;
+  const admin = await requireAdmin();
 
   if (!/^[a-f\d]{24}$/i.test(id)) {
     notFound();
@@ -86,7 +88,7 @@ export default async function EditLegalTermPage({
             Edit legal term
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Update the definition, source, slug, or publication status.
+            Update the definition, source or slug. Publication goes through legal review below.
           </p>
         </div>
       </div>
@@ -99,6 +101,23 @@ export default async function EditLegalTermPage({
           {query.error}
         </div>
       )}
+
+      {query.saved && !query.error && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+        >
+          Changes saved.
+        </div>
+      )}
+
+      <WorkflowPanel
+        contentType="legal-terms"
+        item={term}
+        role={admin.role}
+        returnTo={`/admin/terms/${term._id}`}
+        notice={query.workflow}
+      />
 
       <form action={updateLegalTermAction} className="space-y-6">
         <input type="hidden" name="id" value={term._id} />
@@ -147,19 +166,6 @@ export default async function EditLegalTermPage({
               </select>
             </label>
 
-            <label className={labelClass}>
-              Publication status *
-              <select
-                name="status"
-                required
-                defaultValue={term.status}
-                className={inputClass}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
-            </label>
           </div>
 
           <label className={`${labelClass} mt-5`}>
