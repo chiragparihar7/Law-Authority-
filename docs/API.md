@@ -29,5 +29,6 @@ All admin routes require `Authorization: Bearer <accessToken>` and check the rol
   - `POST /:id/publish` — editor, admin. Only from `approved` with an approval bound to the current version and content hash, and only when publish requirements are met (article: at least one source; judgment: source URL; act: official source URL).
   - `POST /:id/unpublish`, `/archive`, `/restore` — editor, admin.
   - `GET /:id/reviews` — append-only review history.
+- `/admin/sources` — `GET /` (search, pagination), `GET /:id`, `POST /` (author, editor, admin), `PATCH /:id` (editor, admin). No delete. Title, URL and type cannot change while approved or published articles cite the source (`409 SOURCE_IN_USE`).
 
 List endpoints return pagination in `meta`: `{ page, limit, total, totalPages }`.

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { adminApi } from "@/lib/admin-api";
 import ArticleRichTextEditor from "@/components/admin/ArticleRichTextEditor";
+import { SourcePicker, readSourceSelection } from "@/components/admin/SourcePicker";
 
 type PageProps = {
   searchParams: Promise<{
@@ -103,6 +104,7 @@ async function createArticle(formData: FormData) {
     ...(seoTitle ? { seoTitle } : {}),
     ...(seoDescription ? { seoDescription } : {}),
     ...(canonicalUrl ? { canonicalUrl } : {}),
+    sources: readSourceSelection(formData) ?? [],
     status: submitAction === "in_review" ? "in_review" : "draft",
   };
 
@@ -335,6 +337,20 @@ export default async function NewArticlePage({
               Separate tags with commas. Tags will be stored in lowercase.
             </p>
           </div>
+        </section>
+
+        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Sources
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Official or reliable sources this article relies on. The legal
+              reviewer checks them, and at least one is required to publish.
+            </p>
+          </div>
+
+          <SourcePicker />
         </section>
 
         <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">

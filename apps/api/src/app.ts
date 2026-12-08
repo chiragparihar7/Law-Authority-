@@ -18,6 +18,7 @@ import adminLegalTermRoutes from "./modules/legal-dictionary/admin-legal-terms.r
 // Acts module
 import actRoutes from "./modules/acts/act.routes.js";
 import adminActRoutes from "./modules/acts/admin-acts.routes.js";
+import adminSourceRoutes from "./modules/sources/admin-sources.routes.js";
 
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
@@ -86,6 +87,9 @@ app.use("/api/v1/content/acts", actRoutes);
 
 // Protected Acts management routes
 app.use("/api/v1/admin/acts", adminActRoutes);
+
+// Protected citation source management (no public routes)
+app.use("/api/v1/admin/sources", adminSourceRoutes);
 
 // Error handling — keep these last
 app.use(notFound);

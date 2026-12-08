@@ -37,6 +37,9 @@ export default async function AdminLayout({
           <Link className="hover:text-legal-navy" href="/admin/terms">
             Legal terms
           </Link>
+          <Link className="hover:text-legal-navy" href="/admin/sources">
+            Sources
+          </Link>
         </nav>
 
         <form action="/api/admin/logout" method="POST" className="mt-5">

@@ -5,6 +5,11 @@ import { adminApi } from "@/lib/admin-api";
 import { SectionTitle } from "@/components/SectionTitle";
 import ArticleRichTextEditor from "@/components/admin/ArticleRichTextEditor";
 import { WorkflowPanel } from "@/components/admin/WorkflowPanel";
+import {
+  SourcePicker,
+  readSourceSelection,
+  type SourceOption,
+} from "@/components/admin/SourcePicker";
 import { requireAdmin } from "@/lib/admin-auth";
 import type { ContentStatus } from "@/lib/content-status";
 
@@ -28,6 +33,7 @@ type Article = {
   seoTitle?: string;
   seoDescription?: string;
   canonicalUrl?: string;
+  sources?: Array<SourceOption | string>;
 };
 
 type PageProps = {
@@ -98,6 +104,8 @@ async function updateArticle(formData: FormData) {
         seoTitle: seoTitle || undefined,
         seoDescription: seoDescription || undefined,
         canonicalUrl: canonicalUrl || "",
+        // Omitted when the picker failed to load, so sources are kept.
+        sources: readSourceSelection(formData),
       },
     },
   );
@@ -343,6 +351,20 @@ export default async function EditArticlePage({
               Separate tags with commas.
             </p>
           </div>
+        </section>
+
+        <section className="space-y-5 rounded-xl border border-legal-border bg-white p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-legal-navy">
+              Sources
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Official or reliable sources this article relies on. The legal
+              reviewer checks them, and at least one is required to publish.
+            </p>
+          </div>
+
+          <SourcePicker selected={article.sources ?? []} />
         </section>
 
         <section className="space-y-5 rounded-xl border border-legal-border bg-white p-6">
