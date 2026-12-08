@@ -149,30 +149,31 @@ export async function updateActAction(formData: FormData) {
     );
   }
 
-  redirect("/admin/acts?success=updated");
+  redirect(`/admin/acts/${encodeURIComponent(id)}?saved=1`);
 }
 
-
-
 export async function deleteActAction(formData: FormData) {
-  "use server";
-
   const id = String(formData.get("id") ?? "").trim();
 
   if (!id) {
     redirect("/admin/acts?error=Missing%20Act%20ID");
   }
 
-  try {
-    await adminApi(`/admin/acts/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unable to delete this Act.";
+  // adminApi() never throws for HTTP errors: it reports them through `ok`.
+  // Check it so a refused or failed delete is not reported as a success.
+  const result = await adminApi(`/admin/acts/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 
-    redirect(`/admin/acts?error=${encodeURIComponent(message)}`);
+  if (!result.ok) {
+    redirect(
+      `/admin/acts?error=${encodeURIComponent(
+        result.message ?? "Unable to delete this Act.",
+      )}`,
+    );
   }
 
   redirect("/admin/acts?success=deleted");
 }
+
+

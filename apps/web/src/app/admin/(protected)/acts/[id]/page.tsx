@@ -121,23 +121,22 @@ export default async function ActDetailsPage({ params, searchParams }: PageProps
   const query = await searchParams;
   const admin = await requireAdmin();
 
-  let act: Act | null = null;
-  let loadError = "";
-
-  try {
-   const response = await adminApi<Act | ApiResponse>(
-  `/admin/acts/${encodeURIComponent(id)}`,
-);
-
-    act = extractAct(response as Act | ApiResponse);
-  } catch (error) {
-    loadError =
-      error instanceof Error ? error.message : "Unable to load this Act.";
-  }
-
-  if (!act && !loadError) {
+  if (!/^[a-f\d]{24}$/i.test(id)) {
     notFound();
   }
+
+  const response = await adminApi<Act | ApiResponse>(
+    `/admin/acts/${encodeURIComponent(id)}`,
+  );
+
+  if (response.status === 404) {
+    notFound();
+  }
+
+  const act = response.ok && response.data ? extractAct(response.data) : null;
+  const loadError = act
+    ? ""
+    : response.message ?? "Unable to load this Act. Check the API connection.";
 
   if (!act) {
     return (

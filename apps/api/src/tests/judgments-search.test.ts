@@ -124,6 +124,28 @@ describe("judgment search input handling", () => {
 
       expect(response.status).toBe(200);
     });
+
+    it("returns pagination in `meta`, which the admin list reads", async () => {
+      const response = await request(app)
+        .get("/api/v1/admin/judgments")
+        .set("Authorization", editorAuth)
+        .query({ page: 2, limit: 2 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.meta).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 });
+      expect(response.body.data).toHaveLength(1);
+    });
+  });
+
+  describe("public judgments pagination", () => {
+    it("returns pagination in `meta` counting published judgments only", async () => {
+      const response = await request(app)
+        .get("/api/v1/content/judgments")
+        .query({ page: 1, limit: 1 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.meta).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 });
+    });
   });
 
   describe("buildJudgmentFilter", () => {

@@ -138,7 +138,7 @@ export const listPublicJudgments = asyncHandler(
     return res.status(200).json({
       success: true,
       data: items,
-      pagination: {
+      meta: {
         page,
         limit,
         total,
@@ -208,7 +208,7 @@ export const listAdminJudgments = asyncHandler(
     return res.status(200).json({
       success: true,
       data: items,
-      pagination: {
+      meta: {
         page,
         limit,
         total,
