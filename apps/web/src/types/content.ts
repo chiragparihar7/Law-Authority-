@@ -27,6 +27,7 @@ export type ActSummary = {
 export type JudgmentSummary = {
   _id: string;
   title: string;
+  slug: string;
   court: string;
   citation?: string;
   summary?: string;
@@ -36,6 +37,8 @@ export type JudgmentSummary = {
 export type LegalTerm = {
   _id: string;
   term: string;
+  slug: string;
+  language?: string;
   definition: string;
   sourceUrl?: string;
 };

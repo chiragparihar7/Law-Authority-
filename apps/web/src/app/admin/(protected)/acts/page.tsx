@@ -1,8 +1,8 @@
 
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SectionTitle } from "@/components/SectionTitle";
 import { adminApi } from "@/lib/admin-api";
+import { deleteActAction } from "./actions";
 
 type ActStatus = "draft" | "published" | "archived";
 type Jurisdiction = "central" | "state" | "union_territory";
@@ -251,28 +251,6 @@ function StatCard({
   );
 }
 
-export async function deleteActAction(formData: FormData) {
-  "use server";
-
-  const id = String(formData.get("id") ?? "").trim();
-
-  if (!id) {
-    redirect("/admin/acts?error=Missing%20Act%20ID");
-  }
-
-  try {
-    await adminApi(`/admin/acts/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unable to delete this Act.";
-
-    redirect(`/admin/acts?error=${encodeURIComponent(message)}`);
-  }
-
-  redirect("/admin/acts?success=deleted");
-}
 
 export default async function ActsPage({ searchParams }: PageProps) {
   const params = await searchParams;
